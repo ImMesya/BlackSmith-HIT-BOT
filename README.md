@@ -23,7 +23,8 @@ Press <kbd>F8</kbd> again to pause or <kbd>F9</kbd> to quit. Switching away from
 
 - The bot calculates where to sample from the game viewport. You can move the window or change the resolution without entering desktop coordinates.
 - It captures a small strip around the conveyor using DXGI Desktop Duplication, with GDI available as a fallback. The default capture limit is 120 checks per second. The separate 215 ms hit interval gives the game's conveyor time to update.
-- Single player and local split-screen (Player 1) are supported. The detector also recognizes the top-left quadrant layout. Steam online matches still need live testing.
+- Single player and local split-screen (Player 1) are supported. The detector also recognizes the top-left quadrant layout.
+- **Steam online matchmaking is effectively unavailable** due to the lack of active players. Online matches remain untested. [Steam player activity](https://steamdb.info/app/508170/charts/)
 - The portable build targets Windows 10 and 11 on x64. For exclusive fullscreen, the graphics driver must expose the game frame to DXGI. If capture fails in fullscreen, try windowed mode. Keep the game visible and close overlays covering the conveyor.
 - You need a copy of the game in your Steam library. [Steam delisting notice](https://steamcommunity.com/app/508170)
 
