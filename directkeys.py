@@ -1,63 +1,44 @@
 import ctypes
+from ctypes import wintypes as win
 
-SendInput = ctypes.windll.user32.SendInput
 
 KEY_A = 0x1E
 KEY_D = 0x20
+KEYEVENTF_SCANCODE = 0x0008
+KEYEVENTF_KEYUP = 0x0002
 
-# C struct redefinitions
-PUL = ctypes.POINTER(ctypes.c_ulong)
-
-
-class KeyBdInput(ctypes.Structure):
-    _fields_ = [("wVk", ctypes.c_ushort),
-                ("wScan", ctypes.c_ushort),
-                ("dwFlags", ctypes.c_ulong),
-                ("time", ctypes.c_ulong),
-                ("dwExtraInfo", PUL)]
+user32 = ctypes.WinDLL("user32", use_last_error=True)
 
 
-class HardwareInput(ctypes.Structure):
-    _fields_ = [("uMsg", ctypes.c_ulong),
-                ("wParamL", ctypes.c_short),
-                ("wParamH", ctypes.c_ushort)]
+class KeyboardInput(ctypes.Structure):
+    _fields_ = [
+        ("vk", win.WORD), ("scan", win.WORD), ("flags", win.DWORD),
+        ("time", win.DWORD), ("extra", ctypes.c_size_t),
+    ]
 
 
 class MouseInput(ctypes.Structure):
-    _fields_ = [("dx", ctypes.c_long),
-                ("dy", ctypes.c_long),
-                ("mouseData", ctypes.c_ulong),
-                ("dwFlags", ctypes.c_ulong),
-                ("time", ctypes.c_ulong),
-                ("dwExtraInfo", PUL)]
+    _fields_ = [
+        ("dx", win.LONG), ("dy", win.LONG), ("data", win.DWORD),
+        ("flags", win.DWORD), ("time", win.DWORD), ("extra", ctypes.c_size_t),
+    ]
 
 
-class Input_I(ctypes.Union):
-    _fields_ = [("ki", KeyBdInput),
-                ("mi", MouseInput),
-                ("hi", HardwareInput)]
+class InputData(ctypes.Union):
+    # The union must be large enough for MOUSEINPUT even for keyboard events.
+    _fields_ = [("keyboard", KeyboardInput), ("mouse", MouseInput)]
 
 
 class Input(ctypes.Structure):
-    _fields_ = [("type", ctypes.c_ulong),
-                ("ii", Input_I)]
-
-# Actuals Functions
+    _fields_ = [("kind", win.DWORD), ("data", InputData)]
 
 
-def PressKey(hexKeyCode):
-    extra = ctypes.c_ulong(0)
-    ii_ = Input_I()
-    ii_.ki = KeyBdInput(0, hexKeyCode, 0x0008, 0, ctypes.pointer(extra))
-    x = Input(ctypes.c_ulong(1), ii_)
-    ctypes.windll.user32.SendInput(1, ctypes.pointer(x), ctypes.sizeof(x))
+user32.SendInput.argtypes = (win.UINT, ctypes.POINTER(Input), ctypes.c_int)
+user32.SendInput.restype = win.UINT
 
 
-def ReleaseKey(hexKeyCode):
-    extra = ctypes.c_ulong(0)
-    ii_ = Input_I()
-    ii_.ki = KeyBdInput(0, hexKeyCode, 0x0008 | 0x0002, 0, ctypes.pointer(extra))
-    x = Input(ctypes.c_ulong(1), ii_)
-    ctypes.windll.user32.SendInput(1, ctypes.pointer(x), ctypes.sizeof(x))
-
-# directx scan codes http://www.gamespp.com/directx/directInputKeyboardScanCodes.html
+def send_key(scan_code: int, *, down: bool) -> None:
+    flags = KEYEVENTF_SCANCODE if down else KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP
+    event = Input(1, InputData(keyboard=KeyboardInput(0, scan_code, flags, 0, 0)))
+    if user32.SendInput(1, ctypes.byref(event), ctypes.sizeof(event)) != 1:
+        raise OSError("Windows rejected keyboard input. Run the game and bot at the same privilege level.")

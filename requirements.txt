@@ -1,0 +1,4 @@
+comtypes==1.5.0
+dxcam==0.3.0
+mss==10.2.0
+numpy==2.4.1
